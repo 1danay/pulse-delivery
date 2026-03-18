@@ -1,13 +1,50 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
-  provider = "prisma-client"
-  output   = "./generated/prisma"
+  provider     = "prisma-client"
+  output       = "./generated"
+  moduleFormat = "cjs"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+model OrderItem {
+  id        String @id @default(uuid())
+  order     Order  @relation(fields: [orderId], references: [id])
+  orderId   String @map("order_id")
+  productId String @map("product_id")
+  price     Int
+  quantity  Int    @default(1)
+
+  @@map("order_item")
+}
+
+model Order {
+  id     String @id @default(uuid())
+  userId String @map("user_id")
+
+  finalPrice  Int?   @map("final_price")
+  restrauntId String @map("restraunt_id")
+
+  currency    String
+  orderStatus OrderStatus @map("order_status")
+
+  deliveryAddress String?   @map("delivery_address")
+  deliveredAt     DateTime? @map("delivered_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  orderItems OrderItem[]
+
+  @@index([userId, deliveredAt(sort: Desc)])
+  @@map("orders")
+}
+
+enum OrderStatus {
+  CREATED
+  PAID
+  IN_PROGRESS
+  DELIVERED
+  CANCELLED
 }
