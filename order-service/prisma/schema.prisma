@@ -9,12 +9,15 @@ datasource db {
 }
 
 model OrderItem {
-  id        String @id @default(uuid())
-  order     Order  @relation(fields: [orderId], references: [id])
+  id    String @id @default(uuid())
+  order Order  @relation(fields: [orderId], references: [id])
+
   orderId   String @map("order_id")
   productId String @map("product_id")
-  price     Int
-  quantity  Int    @default(1)
+
+  iconUrl  String
+  price    Int
+  quantity Int    @default(1)
 
   @@map("order_item")
 }
