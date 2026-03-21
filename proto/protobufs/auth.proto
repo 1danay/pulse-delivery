@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package AuthProto;
+
+import "google/protobuf/timestamp.proto";
+
+service AuthProtoService {
+  rpc SendOtp(SendOtpRequest) returns (SendOtpResponse);
+  rpc VerifyOtp(VerifyOtpRequest) returns (VerifyOtpResponse);
+}
+
+message SendOtpRequest {
+  string type = 1;
+  oneof identifier {
+    string phone = 2;
+    string email = 3;
+  }
+}
+
+message SendOtpResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message VerifyOtpRequest {
+  oneof identifier {
+    string phone = 1;
+    string email = 2;
+  }
+  string code = 3;
+}
+
+message VerifyOtpResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  string session_id = 3;
+  UserModel user_meta = 4;
+}
+
+message UserModel {
+  string id = 1;
+  optional string username = 2;
+  string email = 3;
+  optional string phone = 4;
+  string hashed_password = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
