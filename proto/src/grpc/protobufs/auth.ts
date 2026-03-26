@@ -22,8 +22,47 @@ import { Timestamp } from "../google/protobuf/timestamp";
 
 export const protobufPackage = "AuthProto";
 
+export enum IdentifierType {
+  ID = 0,
+  EMAIL = 1,
+  PHONE = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function identifierTypeFromJSON(object: any): IdentifierType {
+  switch (object) {
+    case 0:
+    case "ID":
+      return IdentifierType.ID;
+    case 1:
+    case "EMAIL":
+      return IdentifierType.EMAIL;
+    case 2:
+    case "PHONE":
+      return IdentifierType.PHONE;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return IdentifierType.UNRECOGNIZED;
+  }
+}
+
+export function identifierTypeToJSON(object: IdentifierType): string {
+  switch (object) {
+    case IdentifierType.ID:
+      return "ID";
+    case IdentifierType.EMAIL:
+      return "EMAIL";
+    case IdentifierType.PHONE:
+      return "PHONE";
+    case IdentifierType.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export interface SendOtpRequest {
-  type: string;
+  type: IdentifierType;
   phone?: string | undefined;
   email?: string | undefined;
 }
@@ -37,6 +76,11 @@ export interface VerifyOtpRequest {
   phone?: string | undefined;
   email?: string | undefined;
   code: string;
+  password: string;
+  type: IdentifierType;
+  username?: string | undefined;
+  userAgent: string;
+  userIp?: string | undefined;
 }
 
 export interface VerifyOtpResponse {
@@ -51,19 +95,18 @@ export interface UserModel {
   username?: string | undefined;
   email: string;
   phone?: string | undefined;
-  hashedPassword: string;
-  createdAt: Date | undefined;
-  updatedAt: Date | undefined;
+  createdAt: Timestamp | undefined;
+  updatedAt: Timestamp | undefined;
 }
 
 function createBaseSendOtpRequest(): SendOtpRequest {
-  return { type: "", phone: undefined, email: undefined };
+  return { type: 0, phone: undefined, email: undefined };
 }
 
 export const SendOtpRequest: MessageFns<SendOtpRequest> = {
   encode(message: SendOtpRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.type !== "") {
-      writer.uint32(10).string(message.type);
+    if (message.type !== 0) {
+      writer.uint32(8).int32(message.type);
     }
     if (message.phone !== undefined) {
       writer.uint32(18).string(message.phone);
@@ -82,11 +125,11 @@ export const SendOtpRequest: MessageFns<SendOtpRequest> = {
       const tag = reader.uint32();
       switch (tag >>> 3) {
         case 1: {
-          if (tag !== 10) {
+          if (tag !== 8) {
             break;
           }
 
-          message.type = reader.string();
+          message.type = reader.int32() as any;
           continue;
         }
         case 2: {
@@ -116,7 +159,7 @@ export const SendOtpRequest: MessageFns<SendOtpRequest> = {
 
   fromJSON(object: any): SendOtpRequest {
     return {
-      type: isSet(object.type) ? globalThis.String(object.type) : "",
+      type: isSet(object.type) ? identifierTypeFromJSON(object.type) : 0,
       phone: isSet(object.phone) ? globalThis.String(object.phone) : undefined,
       email: isSet(object.email) ? globalThis.String(object.email) : undefined,
     };
@@ -124,8 +167,8 @@ export const SendOtpRequest: MessageFns<SendOtpRequest> = {
 
   toJSON(message: SendOtpRequest): unknown {
     const obj: any = {};
-    if (message.type !== "") {
-      obj.type = message.type;
+    if (message.type !== 0) {
+      obj.type = identifierTypeToJSON(message.type);
     }
     if (message.phone !== undefined) {
       obj.phone = message.phone;
@@ -141,7 +184,7 @@ export const SendOtpRequest: MessageFns<SendOtpRequest> = {
   },
   fromPartial<I extends Exact<DeepPartial<SendOtpRequest>, I>>(object: I): SendOtpRequest {
     const message = createBaseSendOtpRequest();
-    message.type = object.type ?? "";
+    message.type = object.type ?? 0;
     message.phone = object.phone ?? undefined;
     message.email = object.email ?? undefined;
     return message;
@@ -225,7 +268,16 @@ export const SendOtpResponse: MessageFns<SendOtpResponse> = {
 };
 
 function createBaseVerifyOtpRequest(): VerifyOtpRequest {
-  return { phone: undefined, email: undefined, code: "" };
+  return {
+    phone: undefined,
+    email: undefined,
+    code: "",
+    password: "",
+    type: 0,
+    username: undefined,
+    userAgent: "",
+    userIp: undefined,
+  };
 }
 
 export const VerifyOtpRequest: MessageFns<VerifyOtpRequest> = {
@@ -238,6 +290,21 @@ export const VerifyOtpRequest: MessageFns<VerifyOtpRequest> = {
     }
     if (message.code !== "") {
       writer.uint32(26).string(message.code);
+    }
+    if (message.password !== "") {
+      writer.uint32(34).string(message.password);
+    }
+    if (message.type !== 0) {
+      writer.uint32(40).int32(message.type);
+    }
+    if (message.username !== undefined) {
+      writer.uint32(50).string(message.username);
+    }
+    if (message.userAgent !== "") {
+      writer.uint32(58).string(message.userAgent);
+    }
+    if (message.userIp !== undefined) {
+      writer.uint32(66).string(message.userIp);
     }
     return writer;
   },
@@ -273,6 +340,46 @@ export const VerifyOtpRequest: MessageFns<VerifyOtpRequest> = {
           message.code = reader.string();
           continue;
         }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.password = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.type = reader.int32() as any;
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.username = reader.string();
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.userAgent = reader.string();
+          continue;
+        }
+        case 8: {
+          if (tag !== 66) {
+            break;
+          }
+
+          message.userIp = reader.string();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -287,6 +394,19 @@ export const VerifyOtpRequest: MessageFns<VerifyOtpRequest> = {
       phone: isSet(object.phone) ? globalThis.String(object.phone) : undefined,
       email: isSet(object.email) ? globalThis.String(object.email) : undefined,
       code: isSet(object.code) ? globalThis.String(object.code) : "",
+      password: isSet(object.password) ? globalThis.String(object.password) : "",
+      type: isSet(object.type) ? identifierTypeFromJSON(object.type) : 0,
+      username: isSet(object.username) ? globalThis.String(object.username) : undefined,
+      userAgent: isSet(object.userAgent)
+        ? globalThis.String(object.userAgent)
+        : isSet(object.user_agent)
+        ? globalThis.String(object.user_agent)
+        : "",
+      userIp: isSet(object.userIp)
+        ? globalThis.String(object.userIp)
+        : isSet(object.user_ip)
+        ? globalThis.String(object.user_ip)
+        : undefined,
     };
   },
 
@@ -301,6 +421,21 @@ export const VerifyOtpRequest: MessageFns<VerifyOtpRequest> = {
     if (message.code !== "") {
       obj.code = message.code;
     }
+    if (message.password !== "") {
+      obj.password = message.password;
+    }
+    if (message.type !== 0) {
+      obj.type = identifierTypeToJSON(message.type);
+    }
+    if (message.username !== undefined) {
+      obj.username = message.username;
+    }
+    if (message.userAgent !== "") {
+      obj.userAgent = message.userAgent;
+    }
+    if (message.userIp !== undefined) {
+      obj.userIp = message.userIp;
+    }
     return obj;
   },
 
@@ -312,6 +447,11 @@ export const VerifyOtpRequest: MessageFns<VerifyOtpRequest> = {
     message.phone = object.phone ?? undefined;
     message.email = object.email ?? undefined;
     message.code = object.code ?? "";
+    message.password = object.password ?? "";
+    message.type = object.type ?? 0;
+    message.username = object.username ?? undefined;
+    message.userAgent = object.userAgent ?? "";
+    message.userIp = object.userIp ?? undefined;
     return message;
   },
 };
@@ -443,15 +583,7 @@ export const VerifyOtpResponse: MessageFns<VerifyOtpResponse> = {
 };
 
 function createBaseUserModel(): UserModel {
-  return {
-    id: "",
-    username: undefined,
-    email: "",
-    phone: undefined,
-    hashedPassword: "",
-    createdAt: undefined,
-    updatedAt: undefined,
-  };
+  return { id: "", username: undefined, email: "", phone: undefined, createdAt: undefined, updatedAt: undefined };
 }
 
 export const UserModel: MessageFns<UserModel> = {
@@ -468,14 +600,11 @@ export const UserModel: MessageFns<UserModel> = {
     if (message.phone !== undefined) {
       writer.uint32(34).string(message.phone);
     }
-    if (message.hashedPassword !== "") {
-      writer.uint32(42).string(message.hashedPassword);
-    }
     if (message.createdAt !== undefined) {
-      Timestamp.encode(toTimestamp(message.createdAt), writer.uint32(50).fork()).join();
+      Timestamp.encode(message.createdAt, writer.uint32(42).fork()).join();
     }
     if (message.updatedAt !== undefined) {
-      Timestamp.encode(toTimestamp(message.updatedAt), writer.uint32(58).fork()).join();
+      Timestamp.encode(message.updatedAt, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -524,7 +653,7 @@ export const UserModel: MessageFns<UserModel> = {
             break;
           }
 
-          message.hashedPassword = reader.string();
+          message.createdAt = Timestamp.decode(reader, reader.uint32());
           continue;
         }
         case 6: {
@@ -532,15 +661,7 @@ export const UserModel: MessageFns<UserModel> = {
             break;
           }
 
-          message.createdAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-        }
-        case 7: {
-          if (tag !== 58) {
-            break;
-          }
-
-          message.updatedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          message.updatedAt = Timestamp.decode(reader, reader.uint32());
           continue;
         }
       }
@@ -558,11 +679,6 @@ export const UserModel: MessageFns<UserModel> = {
       username: isSet(object.username) ? globalThis.String(object.username) : undefined,
       email: isSet(object.email) ? globalThis.String(object.email) : "",
       phone: isSet(object.phone) ? globalThis.String(object.phone) : undefined,
-      hashedPassword: isSet(object.hashedPassword)
-        ? globalThis.String(object.hashedPassword)
-        : isSet(object.hashed_password)
-        ? globalThis.String(object.hashed_password)
-        : "",
       createdAt: isSet(object.createdAt)
         ? fromJsonTimestamp(object.createdAt)
         : isSet(object.created_at)
@@ -590,14 +706,11 @@ export const UserModel: MessageFns<UserModel> = {
     if (message.phone !== undefined) {
       obj.phone = message.phone;
     }
-    if (message.hashedPassword !== "") {
-      obj.hashedPassword = message.hashedPassword;
-    }
     if (message.createdAt !== undefined) {
-      obj.createdAt = message.createdAt.toISOString();
+      obj.createdAt = fromTimestamp(message.createdAt).toISOString();
     }
     if (message.updatedAt !== undefined) {
-      obj.updatedAt = message.updatedAt.toISOString();
+      obj.updatedAt = fromTimestamp(message.updatedAt).toISOString();
     }
     return obj;
   },
@@ -611,9 +724,12 @@ export const UserModel: MessageFns<UserModel> = {
     message.username = object.username ?? undefined;
     message.email = object.email ?? "";
     message.phone = object.phone ?? undefined;
-    message.hashedPassword = object.hashedPassword ?? "";
-    message.createdAt = object.createdAt ?? undefined;
-    message.updatedAt = object.updatedAt ?? undefined;
+    message.createdAt = (object.createdAt !== undefined && object.createdAt !== null)
+      ? Timestamp.fromPartial(object.createdAt)
+      : undefined;
+    message.updatedAt = (object.updatedAt !== undefined && object.updatedAt !== null)
+      ? Timestamp.fromPartial(object.updatedAt)
+      : undefined;
     return message;
   },
 };
@@ -711,13 +827,13 @@ function fromTimestamp(t: Timestamp): Date {
   return new globalThis.Date(millis);
 }
 
-function fromJsonTimestamp(o: any): Date {
+function fromJsonTimestamp(o: any): Timestamp {
   if (o instanceof globalThis.Date) {
-    return o;
+    return toTimestamp(o);
   } else if (typeof o === "string") {
-    return new globalThis.Date(o);
+    return toTimestamp(new globalThis.Date(o));
   } else {
-    return fromTimestamp(Timestamp.fromJSON(o));
+    return Timestamp.fromJSON(o);
   }
 }
 

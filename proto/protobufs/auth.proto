@@ -10,7 +10,7 @@ service AuthProtoService {
 }
 
 message SendOtpRequest {
-  string type = 1;
+  IdentifierType type = 1;
   oneof identifier {
     string phone = 2;
     string email = 3;
@@ -28,6 +28,11 @@ message VerifyOtpRequest {
     string email = 2;
   }
   string code = 3;
+  string password = 4;
+  IdentifierType type = 5;
+  optional string username = 6;
+  string user_agent = 7;
+  optional string user_ip = 8;
 }
 
 message VerifyOtpResponse {
@@ -42,7 +47,12 @@ message UserModel {
   optional string username = 2;
   string email = 3;
   optional string phone = 4;
-  string hashed_password = 5;
-  google.protobuf.Timestamp created_at = 6;
-  google.protobuf.Timestamp updated_at = 7;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+enum IdentifierType {
+  ID = 0;
+  EMAIL = 1;
+  PHONE = 2;
 }

@@ -5,8 +5,7 @@
   "main": "./dist/index.js",
   "license": "MIT",
   "scripts": {
-    "proto:gen": "protoc --plugin=./node_modules/.bin/protoc-gen-ts_proto --ts_proto_out=src/grpc --ts_proto_opt=outputServices=grpc-js,esModuleInterop=true ./protobufs/*.proto",
-    "build": "tsc -p tsconfig.json"
+    "proto:gen": "protoc --plugin=./node_modules/.bin/protoc-gen-ts_proto --ts_proto_out=src/grpc --ts_proto_opt=outputServices=grpc-js,esModuleInterop=true,useDate=false ./protobufs/*.proto"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.3",

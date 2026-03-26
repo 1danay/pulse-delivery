@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package UserProto;
+
+import "google/protobuf/timestamp.proto";
+
+service UserProtoService {
+  rpc FindUser(FindUserRequest) returns (FindUserResponse);
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
+}
+
+message FindUserRequest {
+  IdentifierType type = 1;
+  oneof identifier {
+    string email = 2;
+    string phone = 3;
+    string id = 4;
+  }
+}
+
+message FindUserResponse {
+  optional UserModel user = 1;
+}
+
+message CreateUserRequest {
+  optional string username = 1;
+  string email = 2;
+  string password = 3;
+}
+
+message CreateUserResponse {
+  string id = 1;
+  string username = 2;
+  string email = 3;
+  optional string phone = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message UserModel {
+  string id = 1;
+  string username = 2;
+  string email = 3;
+  optional string phone = 4;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+enum IdentifierType {
+  ID = 0;
+  EMAIL = 1;
+  PHONE = 2;
+}
