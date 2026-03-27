@@ -1,0 +1,25 @@
+stages:
+  - publish
+  - build
+
+cache:
+  paths:
+    - node_modules/
+
+publish:
+  stage: publish
+  image: node:20
+  script:
+    - npm ci
+    - mkdir -p src/grpc
+    - yarn proto:gen
+    - npm run build
+
+publish:
+  stage: publish
+  image: node:20
+  script:
+    - echo "//registry.npmjs.org/:_authToken=$NPM_TOKEN" > ~/.npmrc
+    - npm publish
+  only:
+    - main
