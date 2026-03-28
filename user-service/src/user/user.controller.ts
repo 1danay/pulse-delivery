@@ -6,6 +6,7 @@ import {
   CreateUserResponse,
   FindUserRequest,
   FindUserResponse,
+  IdentifierType,
 } from '../../../proto/src/grpc/protobufs/user';
 import { UserIdentifier } from 'src/shared/types';
 
@@ -17,6 +18,7 @@ export class UserController {
 
   @GrpcMethod('UserProtoService', 'FindUser')
   public async findUser(request: FindUserRequest): Promise<FindUserResponse> {
+    this.logger.log('findUser raw request:', JSON.stringify(request));
     const identifier = this.buildIdentifier(request);
 
     const user = await this.userService.fetchUser(identifier);
@@ -36,11 +38,18 @@ export class UserController {
   }
 
   private buildIdentifier(request: FindUserRequest): UserIdentifier {
-    const { type, id, email, phone } = request;
+    const { id, email, phone } = request;
 
-    if (type === 'id' && id) return { type: 'id', value: id };
-    if (type === 'email' && email) return { type: 'email', value: email };
-    if (type === 'phone' && phone) return { type: 'phone', value: phone };
+    const type: IdentifierType =
+      typeof request.type === 'string'
+        ? IdentifierType[request.type as keyof typeof IdentifierType]
+        : request.type;
+
+    if (type === IdentifierType.ID && id) return { type: 'id', value: id };
+    else if (type === IdentifierType.EMAIL && email)
+      return { type: 'email', value: email };
+    else if (type === IdentifierType.PHONE && phone)
+      return { type: 'phone', value: phone };
 
     this.logger.error(`Invalid or missing identifier for type: ${type}`);
     throw new RpcException({

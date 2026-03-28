@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { ConfigService } from '@nestjs/config';
+import { join } from 'path';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -16,8 +17,8 @@ async function bootstrap() {
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.GRPC,
     options: {
-      package: 'auth.v1',
-      protoPath: '../../../proto/protobufs/auth.proto',
+      package: 'AuthProto',
+      protoPath: join(process.cwd(), '../proto/protobufs/auth.proto'),
       url,
       loader: {
         keepCase: false,

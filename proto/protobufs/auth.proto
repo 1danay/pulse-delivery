@@ -27,7 +27,7 @@ message VerifyOtpRequest {
     string phone = 1;
     string email = 2;
   }
-  string code = 3;
+  int32 code = 3;
   string password = 4;
   IdentifierType type = 5;
   optional string username = 6;

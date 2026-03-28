@@ -4,12 +4,15 @@
   "description": "Protobuf definitions and generated typescript types",
   "main": "./dist/index.js",
   "license": "MIT",
+  "type": "commonjs",
   "scripts": {
-    "proto:gen": "protoc --plugin=./node_modules/.bin/protoc-gen-ts_proto --ts_proto_out=src/grpc --ts_proto_opt=outputServices=grpc-js,esModuleInterop=true,useDate=false ./protobufs/*.proto"
+    "proto:gen": "protoc --plugin=./node_modules/.bin/protoc-gen-ts_proto   --ts_proto_out=src/grpc   --ts_proto_opt=nestJs=true,outputServices=grpc-js,esModuleInterop=true,useDate=false,forceLong=string   ./protobufs/*.proto"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.3",
     "@grpc/proto-loader": "^0.8.0",
+    "@nestjs/microservices": "^11.1.17",
+    "rxjs": "^7.8.2",
     "ts-proto": "^2.11.5",
     "typescript": "^5.9.3"
   }

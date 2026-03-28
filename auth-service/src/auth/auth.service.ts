@@ -17,7 +17,6 @@ import {
 import { randomInt, createHash } from 'crypto';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { RpcException } from '@nestjs/microservices';
-import { AuthController } from './auth.controller';
 import { PrismaService } from '@/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -25,6 +24,7 @@ import * as jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import { Session } from '@prisma/client';
 import { UpdateSessionData } from '@/types';
+import { firstValueFrom } from 'rxjs';
 
 @Injectable()
 export class AuthService {
@@ -36,7 +36,7 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
-  private readonly logger = new Logger(AuthController.name);
+  private readonly logger = new Logger(AuthService.name);
 
   public async sendOtp(request: SendOtpRequest): Promise<SendOtpResponse> {
     const identifier = request.email ? request.email : request.phone;
@@ -74,6 +74,11 @@ export class AuthService {
         `User already exists, existingUser id: `,
         existingUser.id,
       );
+
+      throw new RpcException({
+        code: 6, // gRPC ALREADY_EXISTS
+        message: 'User already exists',
+      });
     }
 
     const code = this.generateOtpCode();
@@ -109,7 +114,7 @@ export class AuthService {
       });
     }
 
-    if (request.code.length !== 6) {
+    if (request.code.toString().length !== 6) {
       this.logger.error('Code length must be 6 symbols long');
       throw new RpcException({
         code: 3, // gRPC INVALID_ARGUMENT
@@ -182,7 +187,9 @@ export class AuthService {
       });
     }
 
-    const hashedInput = createHash('sha256').update(request.code).digest('hex');
+    const hashedInput = createHash('sha256')
+      .update(request.code.toString())
+      .digest('hex');
 
     this.compareOtpCode(hashedCode, hashedInput);
 
@@ -210,39 +217,35 @@ export class AuthService {
   }
 
   public async findUserByIdentifier(type: IdentifierType, identifier: string) {
-    const request: FindUserRequest = { type };
+    const resolvedType =
+      typeof type === 'string'
+        ? IdentifierType[type as keyof typeof IdentifierType]
+        : type;
 
-    if (type === IdentifierType.EMAIL) request.email = identifier;
-    else if (type === IdentifierType.PHONE) request.phone = identifier;
-    else if (type === IdentifierType.ID) request.id = identifier;
+    const request: FindUserRequest = { type: resolvedType };
+
+    if (resolvedType === IdentifierType.EMAIL) request.email = identifier;
+    else if (resolvedType === IdentifierType.PHONE) request.phone = identifier;
+    else if (resolvedType === IdentifierType.ID) request.id = identifier;
 
     const userGrpcService = this.getUserGrpcService();
+    const response = await firstValueFrom(userGrpcService.findUser(request));
 
-    return new Promise<UserModel | null>((resolve, reject) => {
-      userGrpcService.findUser(request, (error, response) => {
-        if (error) {
-          reject(error);
-        } else {
-          resolve(response.user ?? null);
-        }
-      });
-    });
+    return (response.user as UserModel) ?? null;
   }
 
-  public async createUser(email: string, password: string, username?: string) {
+  public async createUser(
+    email: string,
+    password: string,
+    username?: string,
+  ): Promise<CreateUserResponse> {
     const request: CreateUserRequest = { username, email, password };
 
     const userGrpcService = this.getUserGrpcService();
 
-    return new Promise<CreateUserResponse>((resolve, reject) => {
-      userGrpcService.createUser(request, (error, response) => {
-        if (error) {
-          reject(error);
-        } else {
-          resolve(response);
-        }
-      });
-    });
+    const response = await firstValueFrom(userGrpcService.createUser(request));
+
+    return response;
   }
 
   private async signAccessRefreshTokens(
@@ -268,7 +271,7 @@ export class AuthService {
     );
 
     const hashSalt = 10;
-    const hashedRefresh = bcrypt.hash(refreshToken, hashSalt);
+    const hashedRefresh = await bcrypt.hash(refreshToken, hashSalt);
 
     const updatedSession = await this.updateSession(sessionId, {
       hashedRefresh,

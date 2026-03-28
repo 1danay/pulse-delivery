@@ -8,7 +8,6 @@ import {
 import bcrypt from 'bcrypt';
 import { UserUtils } from 'src/shared/utils';
 import { SafeUser, UserIdentifier } from 'src/shared/types';
-import { UserController } from './user.controller';
 
 @Injectable()
 export class UserService {
@@ -18,7 +17,7 @@ export class UserService {
     private readonly utils: UserUtils,
   ) {}
 
-  private readonly logger = new Logger(UserController.name);
+  private readonly logger = new Logger(UserService.name);
 
   public async createUser(request: CreateUserRequest): Promise<UserModel> {
     const { username, email, password } = request;

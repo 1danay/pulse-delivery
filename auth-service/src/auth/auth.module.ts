@@ -5,34 +5,26 @@ import { RedisService } from '../../../shared/src/infra/redis/redis.service';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-
-const authGrpcUrl = process.env.AUTH_GRPC_URL;
-if (!authGrpcUrl) {
-  throw new Error('AUTH_GRPC_URL is not defined');
-}
+import { PrismaService } from '@/prisma.service';
+import { join } from 'path';
 
 @Module({
   imports: [
-    RedisService,
-    ClientsModule.register([
+    ClientsModule.registerAsync([
       {
-        name: 'auth',
-        transport: Transport.GRPC,
-        options: {
-          package: 'auth.v1',
-          protoPath: '../../../proto/protobufs/auth.proto',
-          url: authGrpcUrl,
-        },
+        name: 'USER_SERVICE',
+        imports: [ConfigModule],
+        inject: [ConfigService],
+        useFactory: (config: ConfigService) => ({
+          transport: Transport.GRPC,
+          options: {
+            package: 'UserProto',
+            protoPath: join(process.cwd(), '../proto/protobufs/user.proto'),
+            url: config.get('USER_GRPC_URL'),
+          },
+        }),
       },
     ]),
-    JwtModule.registerAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_ACCESS_SECRET'),
-        signOptions: { expiresIn: '15m' },
-      }),
-    }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -44,6 +36,6 @@ if (!authGrpcUrl) {
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, RedisService],
+  providers: [AuthService, RedisService, PrismaService],
 })
 export class AuthModule {}
