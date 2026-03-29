@@ -6,3 +6,45 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+model Restaurant {
+  id String @id @default(ulid())
+
+  name        String
+  description String?
+
+  rating       Float @default(0)
+  reviewsCount Int   @default(0) @map("reviews_count")
+
+  iconUri String?  @map("icon_uri")
+  images  String[]
+
+  categories String[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  locations RestaurantLocation[]
+}
+
+model RestaurantLocation {
+  locationId   String      @id @default(ulid()) @map("location_id")
+  restaurantId String      @map("restaurant_id")
+  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
+
+  address   String
+  latitude  Float
+  longitude Float
+
+  isOpen   Boolean @default(true) @map("is_open")
+  isActive Boolean @default(true) @map("is_active")
+
+  deliveryFee  Float @default(0) @map("delivery_fee")
+  deliveryTime Int   @map("delivery_time")
+  minOrder     Float @map("min_order")
+
+  openingHours Json @map("opening_hours")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+}
