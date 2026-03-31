@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package RestaurantProto;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+
+service RestaurantProtoService {
+  rpc FindRestaurantById(FindRestaurantByIdRequest) returns (FindRestaurantByIdResponse);
+}
+
+message FindRestaurantByIdRequest {
+  string restaurant_id = 1;
+}
+
+message FindRestaurantByIdResponse {
+  string id = 1;
+  string name = 2;
+  optional string description = 3;
+  float rating = 4;
+  int32 reviews_count = 5;
+  optional string icon_uri = 6;
+  repeated string images = 7;
+  repeated string categories = 8;
+  bool is_active = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+  repeated RestaurantLocation locations = 12;
+}
+
+message RestaurantLocation {
+  string location_id = 1;
+  string restaurant_id = 2;
+  string address = 3;
+  string city = 4;
+  float latitude = 5;
+  float longtitude = 6;
+  bool is_open = 7;
+  bool is_active = 8;
+  float delivery_fee = 9;
+  int32 delivery_time = 10;
+  float min_order = 11;
+  google.protobuf.Struct opening_hours = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14; 
+}

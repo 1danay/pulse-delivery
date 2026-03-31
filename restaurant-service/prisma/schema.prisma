@@ -37,10 +37,10 @@ model RestaurantLocation {
   restaurantId String      @map("restaurant_id")
   restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
 
-  address   String
-  city      String
-  latitude  Float
-  longitude Float
+  address    String
+  city       String
+  latitude   Float
+  longtitude Float
 
   isOpen   Boolean @default(true) @map("is_open")
   isActive Boolean @default(true) @map("is_active")
@@ -56,7 +56,7 @@ model RestaurantLocation {
   dishes    Dish[]
 
   @@index([restaurantId])
-  @@index([longitude, latitude])
+  @@index([longtitude, latitude])
   @@map("restaurant_locations")
 }
 
