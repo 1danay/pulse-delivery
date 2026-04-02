@@ -6,14 +6,15 @@ import "google/protobuf/timestamp.proto";
 import "google/protobuf/struct.proto";
 
 service RestaurantProtoService {
-  rpc FindRestaurantById(FindRestaurantByIdRequest) returns (FindRestaurantByIdResponse);
+  rpc FindRestaurantById(FindRestaurantByIdRequest) returns (RestaurantResponse);
+  rpc FindRestaurantsByCategory(FindRestaurantsByCategoryRequest) returns (FindRestaurantsByCategoryResponse);
 }
 
 message FindRestaurantByIdRequest {
   string restaurant_id = 1;
 }
 
-message FindRestaurantByIdResponse {
+message RestaurantResponse {
   string id = 1;
   string name = 2;
   optional string description = 3;
@@ -21,11 +22,23 @@ message FindRestaurantByIdResponse {
   int32 reviews_count = 5;
   optional string icon_uri = 6;
   repeated string images = 7;
-  repeated string categories = 8;
+  repeated RestaurantCategory categories = 8;
   bool is_active = 9;
   google.protobuf.Timestamp created_at = 10;
   google.protobuf.Timestamp updated_at = 11;
   repeated RestaurantLocation locations = 12;
+}
+
+message FindRestaurantsByCategoryRequest {
+  RestaurantCategory category = 1;
+  optional float rating_range_start = 2;
+  optional float rating_range_end = 3;
+  optional int32 reviews_count = 4;
+  optional SearchOrder search_order = 5;
+}
+
+message FindRestaurantsByCategoryResponse {
+  repeated RestaurantResponse restaurants = 1;
 }
 
 message RestaurantLocation {
@@ -34,7 +47,7 @@ message RestaurantLocation {
   string address = 3;
   string city = 4;
   float latitude = 5;
-  float longtitude = 6;
+  float longitude = 6;
   bool is_open = 7;
   bool is_active = 8;
   float delivery_fee = 9;
@@ -43,4 +56,33 @@ message RestaurantLocation {
   google.protobuf.Struct opening_hours = 12;
   google.protobuf.Timestamp created_at = 13;
   google.protobuf.Timestamp updated_at = 14; 
+}
+
+enum RestaurantCategory {
+  Burgers = 0;
+  Pizza = 1;
+  Sushi = 2;
+  Pasta = 3;
+  FastFood = 4;
+  Chicken = 5;
+  Sandwiches = 6;
+  Desserts = 7;
+}
+
+message SearchOrder {
+  SortBy sort_by = 1;
+  SortDirection sort_direction = 2;
+}
+
+enum SortBy {
+  SORT_UNKNOWN = 0;
+  SORT_RATING = 1;
+  SORT_REVIEWS_COUNT = 2;
+  SORT_DELIVERY_FEE = 3;
+  SORT_DELIVERY_TIME = 4;
+}
+
+enum SortDirection {
+  ASC = 0;
+  DESC = 1;
 }

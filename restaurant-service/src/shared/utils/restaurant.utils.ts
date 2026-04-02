@@ -1,14 +1,29 @@
 import { RestaurantWithLocations } from '@/restaurant/restaurant.service';
 import {
-  FindRestaurantByIdResponse,
   RestaurantLocation,
+  RestaurantResponse,
 } from '../../../../proto/src/grpc/protobufs/restaurant';
 import { Timestamp } from '../../../../proto/src/grpc/google/protobuf/timestamp';
+import { categoryMap } from '../types';
 
 export class RestaurantUtils {
   public mapRestaurantToRestaurantModel(
+    restaurants: RestaurantWithLocations[],
+  ): RestaurantResponse[] {
+    return restaurants.map((restaurant) =>
+      this.mapSingleRestaurant(restaurant),
+    );
+  }
+
+  public mapSingleRestaurantToRestaurantModel(
     restaurant: RestaurantWithLocations,
-  ): FindRestaurantByIdResponse {
+  ): RestaurantResponse {
+    return this.mapSingleRestaurant(restaurant);
+  }
+
+  private mapSingleRestaurant(
+    restaurant: RestaurantWithLocations,
+  ): RestaurantResponse {
     return {
       id: restaurant.id,
       name: restaurant.name,
@@ -17,7 +32,7 @@ export class RestaurantUtils {
       reviewsCount: restaurant.reviewsCount,
       iconUri: restaurant.iconUri ?? undefined,
       images: restaurant.images,
-      categories: restaurant.categories,
+      categories: restaurant.categories.map((c) => categoryMap[c]),
       isActive: restaurant.isActive,
       createdAt: this.dateToTimestamp(restaurant.createdAt),
       updatedAt: this.dateToTimestamp(restaurant.updatedAt),
@@ -34,7 +49,7 @@ export class RestaurantUtils {
       address: loc.address,
       city: loc.city,
       latitude: loc.latitude,
-      longtitude: loc.longtitude,
+      longitude: loc.longitude,
       isOpen: loc.isOpen,
       isActive: loc.isActive,
       deliveryFee: loc.deliveryFee,
