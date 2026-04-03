@@ -8,6 +8,7 @@ import "google/protobuf/struct.proto";
 service RestaurantProtoService {
   rpc FindRestaurantById(FindRestaurantByIdRequest) returns (RestaurantResponse);
   rpc FindRestaurantsByCategory(FindRestaurantsByCategoryRequest) returns (FindRestaurantsByCategoryResponse);
+  rpc RegisterRestaurant(RegisterRestaurantRequest) returns (RegisterRestaurantResponse);
 }
 
 message FindRestaurantByIdRequest {
@@ -41,6 +42,22 @@ message FindRestaurantsByCategoryResponse {
   repeated RestaurantResponse restaurants = 1;
 }
 
+message RegisterRestaurantRequest {
+  string company_name = 1;
+  string restaurant_name = 2;
+  string contact_email = 3;
+  optional string description = 4;
+  optional string icon_uri = 5;
+  repeated RestaurantCategory categories = 6;
+  PrimaryLocation primary_location = 7;
+}
+
+message RegisterRestaurantResponse {
+  string request_id = 1;
+  RestaurantRequestStatus status = 2;
+  string message = 3;
+}
+
 message RestaurantLocation {
   string location_id = 1;
   string restaurant_id = 2;
@@ -56,6 +73,13 @@ message RestaurantLocation {
   google.protobuf.Struct opening_hours = 12;
   google.protobuf.Timestamp created_at = 13;
   google.protobuf.Timestamp updated_at = 14; 
+}
+
+message PrimaryLocation {
+  string address = 1;
+  string city = 2;
+  float latitude = 3;
+  float longitude = 4;
 }
 
 enum RestaurantCategory {
@@ -85,4 +109,10 @@ enum SortBy {
 enum SortDirection {
   ASC = 0;
   DESC = 1;
+}
+
+enum RestaurantRequestStatus {
+  Pending = 0;
+  Approved = 1;
+  Declined = 2;
 }

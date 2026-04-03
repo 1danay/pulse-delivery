@@ -9,7 +9,7 @@ import { firstValueFrom } from 'rxjs';
 
 @Injectable()
 export class AuthClientGrpc implements OnModuleInit {
-  private authService: AuthProtoServiceClient;
+  private authService!: AuthProtoServiceClient;
 
   public constructor(
     @Inject('AUTH_PACKAGE') private readonly client: ClientGrpc,

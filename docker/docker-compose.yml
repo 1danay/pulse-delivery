@@ -30,8 +30,26 @@ services:
       - pulse
     restart: always
 
+  rabbitmq:
+    container_name: rabbitmq
+    image: rabbitmq:3-management
+    restart: always
+    ports:
+      - "5672:5672" # AMQP
+      - "15672:15672" # Web-interface
+    environment:
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_DEFAULT_USER}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_DEFAULT_PASSWORD}
+    volumes:
+      - rabbitmq-lib:/var/lib/rabbitmq
+      - rabbitmq-log:/var/log/rabbitmq
+    networks:
+      - pulse
+
 volumes:
   postgres_data:
+  rabbitmq-lib:
+  rabbitmq-log:
 
 networks:
   pulse:

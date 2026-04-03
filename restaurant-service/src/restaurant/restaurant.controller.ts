@@ -4,6 +4,7 @@ import { GrpcMethod } from '@nestjs/microservices';
 import {
   FindRestaurantByIdRequest,
   FindRestaurantsByCategoryRequest,
+  RegisterRestaurantRequest,
 } from '../../../proto/src/grpc/protobufs/restaurant';
 
 @Controller()
@@ -20,5 +21,10 @@ export class RestaurantController {
     request: FindRestaurantsByCategoryRequest,
   ) {
     return await this.restaurantService.findRestaurantsByCategory(request);
+  }
+
+  @GrpcMethod('RestaurantProtoService', 'RegisterRestaurant')
+  public async registerRestaurant(request: RegisterRestaurantRequest) {
+    return await this.restaurantService.registerRestaurant(request);
   }
 }

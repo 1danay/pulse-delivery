@@ -30,6 +30,17 @@ async function bootstrap() {
     },
   });
 
+  app.connectMicroservice<MicroserviceOptions>({
+    transport: Transport.RMQ,
+    options: {
+      url: [config.get<string>('RMQ_CONNECT_URL')],
+      queue: 'support.requests.queue',
+      queueOptions: {
+        durable: false,
+      },
+    },
+  });
+
   await app.startAllMicroservices();
   await app.init();
 }
