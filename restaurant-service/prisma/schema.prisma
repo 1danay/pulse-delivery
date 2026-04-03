@@ -1,0 +1,102 @@
+generator client {
+  provider     = "prisma-client-js"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Restaurant {
+  id String @id @default(ulid())
+
+  name        String
+  description String?
+
+  rating       Float @default(0)
+  reviewsCount Int   @default(0) @map("reviews_count")
+
+  iconUri String?  @map("icon_uri")
+  images  String[]
+
+  categories RestaurantCategory[]
+
+  minDeliveryFee Float?
+  maxDeliveryFee Float?
+
+  minDeliveryTime Int?
+  maxDeliveryTime Int?
+
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  locations RestaurantLocation[]
+
+  @@map("restaurants")
+}
+
+model RestaurantLocation {
+  locationId String @id @default(ulid()) @map("location_id")
+
+  restaurantId String      @map("restaurant_id")
+  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
+
+  address   String
+  city      String
+  latitude  Float
+  longitude Float
+
+  isOpen   Boolean @default(true) @map("is_open")
+  isActive Boolean @default(true) @map("is_active")
+
+  deliveryFee  Float @default(0) @map("delivery_fee")
+  deliveryTime Int   @map("delivery_time")
+  minOrder     Float @map("min_order")
+
+  openingHours Json @map("opening_hours")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  dishes    Dish[]
+
+  @@index([restaurantId])
+  @@index([longitude, latitude])
+  @@map("restaurant_locations")
+}
+
+model Dish {
+  id String @id @default(ulid())
+
+  restaurantLocationId String             @map("restaurant_location_id")
+  restaurantLocation   RestaurantLocation @relation(fields: [restaurantLocationId], references: [locationId])
+
+  name        String
+  description String?
+
+  iconUri String? @map("icon_uri")
+
+  price    Float
+  currency String @default("EUR")
+
+  isAvailable Boolean @default(true) @map("is_available")
+  calories    Int?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([restaurantLocationId])
+  @@map("dishes")
+}
+
+enum RestaurantCategory {
+  Burgers
+  Pizza
+  Sushi
+  Pasta
+  FastFood
+  Chicken
+  Sandwiches
+  Desserts
+}
