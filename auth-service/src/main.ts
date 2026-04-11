@@ -1,0 +1,36 @@
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+import { MicroserviceOptions, Transport } from '@nestjs/microservices';
+import { ConfigService } from '@nestjs/config';
+import { join } from 'path';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  const config = app.get(ConfigService);
+
+  const host = config.getOrThrow<string>('GRPC_HOST');
+  const port = config.getOrThrow<string>('GRPC_PORT');
+
+  const url = `${host}:${port}`;
+
+  app.connectMicroservice<MicroserviceOptions>({
+    transport: Transport.GRPC,
+    options: {
+      package: 'AuthProto',
+      protoPath: join(process.cwd(), '../proto/protobufs/auth.proto'),
+      url,
+      loader: {
+        keepCase: false,
+        longs: String,
+        enums: String,
+        default: true,
+        oneofs: true,
+      },
+    },
+  });
+
+  await app.startAllMicroservices();
+  await app.init();
+}
+bootstrap();

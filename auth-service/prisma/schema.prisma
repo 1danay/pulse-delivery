@@ -1,0 +1,24 @@
+generator client {
+  provider     = "prisma-client-js"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Session {
+  id     String @id @default(uuid())
+  userId String @map("user_id")
+
+  hashedRefresh String? @map("refresh_token_hashed")
+  userAgent     String  @map("user_agent")
+  ip            String?
+
+  createdAt      DateTime @default(now()) @map("created_at")
+  lastActivityAt DateTime @updatedAt() @map("last_activity_at")
+  expiresAt      DateTime @map("expires_at")
+
+  @@index([userId])
+  @@map("sessions")
+}

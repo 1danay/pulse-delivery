@@ -1,0 +1,78 @@
+generator client {
+  provider     = "prisma-client-js"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Ticket {
+  id                 String              @id @default(ulid())
+  userId             String              @map("user_id")
+  reportType         TicketReportType    @map("report_type")
+  status             ReportStatus        @default(Pending) @map("report_status")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+  resolvedAt         DateTime?           @map("resolved_at")
+  messages           Message[]
+  restaurantRequests RestaurantRequest[]
+
+  @@index([userId])
+  @@index([reportType])
+  @@index([status])
+  @@map("tickets")
+}
+
+model Message {
+  id         String   @id @default(ulid())
+  senderId   String   @map("sender_id")
+  senderRole UserRole @map("sender_role")
+
+  ticketId String @map("ticket_id")
+  ticket   Ticket @relation(fields: [ticketId], references: [id])
+
+  text          String?
+  attachmentUrl String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([ticketId, createdAt(sort: Desc)])
+  @@map("messages")
+}
+
+model RestaurantRequest {
+  id           String  @id @default(ulid())
+  ticketId     String  @unique @map("ticket_id")
+  ticket       Ticket  @relation(fields: [ticketId], references: [id])
+  restaurantId String? @map("restaurant_id")
+
+  companyName     String   @map("company_name")
+  restaurantName  String   @map("restaurant_name")
+  contactEmail    String   @map("contact_email")
+  description     String?
+  iconUri         String?  @map("icon_uri")
+  categories      String[]
+  primaryLocation Json     @map("primary_location")
+
+  @@map("restaurant_requests")
+}
+
+enum TicketReportType {
+  RegisterRestaurant
+  Complaint
+}
+
+enum ReportStatus {
+  Pending
+  Resolved
+  Rejected
+}
+
+enum UserRole {
+  User
+  Driver
+  Support
+  Owner
+}
