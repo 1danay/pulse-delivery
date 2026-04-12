@@ -1,7 +1,10 @@
 import { Controller, UseGuards } from '@nestjs/common';
 import { ReportService } from './report.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { SendMessageRequest } from '../../../proto/src/grpc/protobufs/support';
+import {
+  GetMessagesRequest,
+  SendMessageRequest,
+} from '../../../proto/src/grpc/protobufs/support';
 import { GrpcAuthGuard } from '../../../shared/src/guards';
 import { CurrentUser } from '../../../shared/src/decorators';
 
@@ -16,5 +19,14 @@ export class ReportController {
     request: SendMessageRequest,
   ) {
     return await this.reportService.sendReportMessage(request, userId);
+  }
+
+  @UseGuards(GrpcAuthGuard)
+  @GrpcMethod('SupportProtoService', 'GetTicketMessages')
+  public async getTicketMessages(
+    @CurrentUser('id') userId: string,
+    request: GetMessagesRequest,
+  ) {
+    return await this.reportService.getTicketMessages(request, userId);
   }
 }

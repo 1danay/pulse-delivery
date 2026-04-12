@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  GetMessagesRequest,
   MessageModel,
   SendMessageRequest,
 } from '../../../proto/src/grpc/protobufs/support';
@@ -21,6 +22,8 @@ import { type ClientGrpc, RpcException } from '@nestjs/microservices';
 import { mapReportType, mapUserRole } from '@/shared/utils';
 import { firstValueFrom } from 'rxjs';
 import { SupportUtils } from '@/shared/utils/support.utils';
+import { TicketWithRestaurantRequest } from '@/shared/utils/types';
+
 @Injectable()
 export class ReportService {
   private readonly logger = new Logger();
@@ -82,6 +85,45 @@ export class ReportService {
     return this.supportUtils.mapMessageToMessageModel(message);
   }
 
+  public async getTicketMessages(request: GetMessagesRequest, userId: string) {
+    const ticket = await this.getTicketById(request.ticketId);
+
+    const user = await this.getUserRole(userId);
+
+    if (!user) {
+      this.logger.error(`User with id=${userId} not found`);
+      throw new RpcException({
+        code: 5, // gRPC NOT_FOUND
+        message: 'User not found',
+      });
+    }
+
+    const userRole = mapUserRole[user.role];
+    this.hasAccessToTicket(ticket.id, ticket.userId, userId, userRole);
+
+    const limit = 30;
+    const raw = await this.fetchTicketMessages(
+      ticket.id,
+      limit,
+      request.cursor,
+    );
+
+    const hasNext = raw.length > limit;
+    const messages = hasNext ? raw.slice(0, limit) : raw;
+    const nextCursor = hasNext ? messages[messages.length - 1].id : null;
+
+    return {
+      ticket,
+      messages: {
+        messages: messages.map((m) =>
+          this.supportUtils.mapMessageToMessageModel(m),
+        ),
+        nextCursor,
+        hasNext,
+      },
+    };
+  }
+
   private async createReportTicket(
     reportType: TicketReportType,
     userId: string,
@@ -110,6 +152,24 @@ export class ReportService {
     return ticket;
   }
 
+  private async fetchTicketMessages(
+    ticketId: string,
+    limit = 30,
+    cursor?: string,
+  ) {
+    return await this.prisma.message.findMany({
+      where: {
+        ticketId,
+      },
+      take: limit + 1,
+      orderBy: { createdAt: 'desc' },
+      ...(cursor && {
+        cursor: { id: cursor },
+        skip: 1,
+      }),
+    });
+  }
+
   private async createSupportMessage(
     userRole: UserRole,
     userId: string,
@@ -117,42 +177,7 @@ export class ReportService {
     attachmentUrl: string | undefined,
     messageText: string | undefined,
   ): Promise<Message> {
-    let ticket: Ticket | null = null;
-    try {
-      const cacheKey = `pulse:support:ticket:${ticketId}`;
-
-      const cachedTicket = await this.redis.get(cacheKey);
-
-      if (cachedTicket) {
-        ticket = JSON.parse(cachedTicket) as Ticket;
-
-        this.logger.log(
-          `Successfully fetched ticket with id=${ticketId} from cache`,
-        );
-      }
-    } catch (err) {
-      this.logger.warn(
-        `Failed to fetch ticket from cache, ticketId=${ticketId}: ${err}`,
-      );
-    }
-
-    if (!ticket) {
-      this.logger.log('Ticket not found in cache, searching in database');
-      ticket = await this.prisma.ticket.findUnique({
-        where: {
-          id: ticketId,
-        },
-      });
-    }
-
-    // If ticket wasnt found in redis and db
-    if (!ticket) {
-      this.logger.error(`Ticket not found in database, ticketId=${ticketId}`);
-      throw new RpcException({
-        code: 5, // gRPC NOT_FOUND
-        message: 'Ticket not found',
-      });
-    }
+    const ticket = await this.getTicketById(ticketId);
 
     this.canUserSendTicketMessage(ticket, userId, userRole);
 
@@ -182,7 +207,60 @@ export class ReportService {
     return message;
   }
 
-  public async getUserRole(
+  private async getTicketById(ticketId: string) {
+    let ticket: TicketWithRestaurantRequest | null = null;
+    const cacheKey = `pulse:support:ticket:${ticketId}`;
+    try {
+      const cachedTicket = await this.redis.get(cacheKey);
+
+      if (cachedTicket) {
+        ticket = JSON.parse(cachedTicket) as TicketWithRestaurantRequest;
+
+        this.logger.log(
+          `Successfully fetched ticket with id=${ticketId} from cache`,
+        );
+
+        return ticket;
+      }
+    } catch (err) {
+      this.logger.warn(
+        `Failed to fetch ticket from cache, ticketId=${ticketId}: ${err}`,
+      );
+    }
+
+    if (!ticket) {
+      this.logger.log('Ticket not found in cache, searching in database');
+      ticket = await this.prisma.ticket.findUnique({
+        where: {
+          id: ticketId,
+        },
+        include: {
+          restaurantRequest: true,
+        },
+      });
+    }
+
+    // If ticket wasnt found in redis and db
+    if (!ticket) {
+      this.logger.error(`Ticket not found in database, ticketId=${ticketId}`);
+      throw new RpcException({
+        code: 5, // gRPC NOT_FOUND
+        message: 'Ticket not found',
+      });
+    }
+
+    try {
+      await this.redis.set(cacheKey, JSON.stringify(ticket), 'EX', 600);
+
+      this.logger.log(`Successfully cached ticket, ticketId=${ticket.id}`);
+    } catch (err) {
+      this.logger.warn(`Failed to cache ticket, ticketId=${ticket.id}: ${err}`);
+    }
+
+    return ticket;
+  }
+
+  private async getUserRole(
     userId: string,
   ): Promise<GetUserRoleResponse | null> {
     const request: GetUserRoleRequest = { userId };
@@ -206,13 +284,22 @@ export class ReportService {
       });
     }
 
-    const isOwner = ticket.userId === userId;
+    this.hasAccessToTicket(ticket.id, ticket.userId, userId, userRole);
+  }
+
+  private hasAccessToTicket(
+    ticketId: string,
+    ticketUser: string,
+    userId: string,
+    userRole: UserRole,
+  ): void {
+    const isReporter = ticketUser === userId;
     const isSupport = userRole === UserRole.Support;
     const isOwnerRole = userRole === UserRole.Owner;
 
-    if (!isOwner && !isSupport && !isOwnerRole) {
+    if (!isReporter && !isSupport && !isOwnerRole) {
       this.logger.error(
-        `User ${userId} with role ${userRole} has no access to ticket ${ticket.id}`,
+        `User ${userId} with role ${userRole} has no access to ticket ${ticketId}`,
       );
 
       throw new RpcException({

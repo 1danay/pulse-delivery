@@ -8,15 +8,15 @@ datasource db {
 }
 
 model Ticket {
-  id                 String              @id @default(ulid())
-  userId             String              @map("user_id")
-  reportType         TicketReportType    @map("report_type")
-  status             ReportStatus        @default(Pending) @map("report_status")
-  createdAt          DateTime            @default(now()) @map("created_at")
-  updatedAt          DateTime            @updatedAt @map("updated_at")
-  resolvedAt         DateTime?           @map("resolved_at")
-  messages           Message[]
-  restaurantRequests RestaurantRequest[]
+  id                String             @id @default(ulid())
+  userId            String             @map("user_id")
+  reportType        TicketReportType   @map("report_type")
+  status            ReportStatus       @default(Pending) @map("report_status")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+  resolvedAt        DateTime?          @map("resolved_at")
+  messages          Message[]
+  restaurantRequest RestaurantRequest?
 
   @@index([userId])
   @@index([reportType])
