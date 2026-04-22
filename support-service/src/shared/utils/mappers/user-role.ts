@@ -1,6 +1,7 @@
 import { UserRole as DbUserRole } from '@prisma/client';
 import { UserRole as GrpcUserRole } from '../../../../../proto/src/grpc/protobufs/user';
 import { RpcException } from '@nestjs/microservices';
+import { assertNever } from '.';
 
 export function mapUserRole(role: GrpcUserRole): DbUserRole {
   switch (role) {
@@ -16,11 +17,11 @@ export function mapUserRole(role: GrpcUserRole): DbUserRole {
     case GrpcUserRole.Owner:
       return DbUserRole.Owner;
 
+    case GrpcUserRole.UNRECOGNIZED:
+      return DbUserRole.User;
+
     default:
-      throw new RpcException({
-        code: 3, // gRPC INVALID_ARGUMENT
-        message: 'Invalid user role',
-      });
+      assertNever(role);
   }
 }
 

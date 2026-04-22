@@ -2,11 +2,11 @@ import { Module } from '@nestjs/common';
 import { ReportService } from './report.service';
 import { ReportController } from './report.controller';
 import { PrismaService } from '@/prisma.service';
-import { RedisService } from '../../../shared/src/infra/redis/redis.service';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { join } from 'path';
 import { SupportUtils } from '@/shared/utils/support.utils';
+import { RedisService } from '@pulse-delivery/shared';
 
 @Module({
   imports: [

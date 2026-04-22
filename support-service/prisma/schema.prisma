@@ -10,6 +10,7 @@ datasource db {
 model Ticket {
   id                String             @id @default(ulid())
   userId            String             @map("user_id")
+  reviewerId        String?            @map("reviewer_id")
   reportType        TicketReportType   @map("report_type")
   status            ReportStatus       @default(Pending) @map("report_status")
   createdAt         DateTime           @default(now()) @map("created_at")

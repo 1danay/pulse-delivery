@@ -3,10 +3,10 @@ import { ReportService } from './report.service';
 import { GrpcMethod } from '@nestjs/microservices';
 import {
   GetMessagesRequest,
+  GetTicketsRequest,
   SendMessageRequest,
 } from '../../../proto/src/grpc/protobufs/support';
-import { GrpcAuthGuard } from '../../../shared/src/guards';
-import { CurrentUser } from '../../../shared/src/decorators';
+import { CurrentUser, GrpcAuthGuard } from '@pulse-delivery/shared';
 
 @Controller()
 export class ReportController {
@@ -28,5 +28,14 @@ export class ReportController {
     request: GetMessagesRequest,
   ) {
     return await this.reportService.getTicketMessages(request, userId);
+  }
+
+  @UseGuards(GrpcAuthGuard)
+  @GrpcMethod('SupportProtoService', 'GetTickets')
+  public async getTickets(
+    @CurrentUser('id') userId: string,
+    request: GetTicketsRequest,
+  ) {
+    return await this.reportService.getTickets(request, userId);
   }
 }
