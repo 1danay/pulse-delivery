@@ -10,6 +10,8 @@ import {
   TicketModel,
   AssignTicketReviewerRequest,
   AssignTicketReviewerResponse,
+  ResolveTicketRequest,
+  ResolveTicketResponse,
 } from '../../../proto/src/grpc/protobufs/support';
 import {
   GetUserRoleRequest,
@@ -89,7 +91,7 @@ export class ReportService {
     }
 
     const message = await this.createSupportMessage(
-      mapUserRole[user.role],
+      mapUserRole(user.role),
       user.userId,
       ticketId,
       request.attachmentUrl,
@@ -115,7 +117,7 @@ export class ReportService {
       });
     }
 
-    const userRole = mapUserRole[user.role];
+    const userRole = mapUserRole(user.role);
     this.hasAccessToTicket(ticket.id, ticket.userId, userId, userRole);
 
     const raw = await this.fetchTicketMessages(
@@ -154,7 +156,7 @@ export class ReportService {
       });
     }
 
-    this.hasAccessToTicketsList(userId, mapUserRole[user.role]);
+    this.hasAccessToTicketsList(userId, mapUserRole(user.role));
 
     const status = request.status ? mapGrpcReportStatus[request.status] : null;
     const direction = request.orderDirection
@@ -190,6 +192,37 @@ export class ReportService {
     );
 
     const updatedTicket = await this.updateTicketReviewer(ticket.id, userId);
+
+    return { ticket: this.supportUtils.mapTicketToTicketModel(updatedTicket) };
+  }
+
+  public async closeTicket(
+    request: ResolveTicketRequest,
+    userId: string,
+    reportStatus: ReportStatus,
+  ): Promise<ResolveTicketResponse> {
+    const user = await this.getUserRole(userId);
+
+    if (!user) {
+      this.logger.error(`User with id=${userId} not found`);
+      throw new RpcException({
+        code: 5, // gRPC NOT_FOUND
+        message: 'User not found',
+      });
+    }
+
+    const ticket = await this.fetchTicketById(request.ticketId);
+
+    this.assertCanCloseTicket(
+      userId,
+      mapUserRole(user.role),
+      ticket.reviewerId,
+    );
+
+    const updatedTicket = await this.updateTicketStatus(
+      ticket.id,
+      reportStatus,
+    );
 
     return { ticket: this.supportUtils.mapTicketToTicketModel(updatedTicket) };
   }
@@ -497,6 +530,44 @@ export class ReportService {
     return updatedTicket;
   }
 
+  private async updateTicketStatus(
+    ticketId: string,
+    reportStatus: ReportStatus,
+  ): Promise<TicketWithRestaurantRequest> {
+    const ticketCacheKey = `pulse:support:ticket:${ticketId}`;
+
+    const updatedTicket = await this.prisma.ticket.update({
+      where: {
+        id: ticketId,
+      },
+      data: {
+        status: reportStatus,
+        resolvedAt: new Date(),
+      },
+      include: {
+        restaurantRequest: true,
+      },
+    });
+
+    try {
+      await this.redis.set(
+        ticketCacheKey,
+        JSON.stringify(updatedTicket),
+        'EX',
+        300,
+      );
+      this.logger.log(
+        `Ticket status has been successfully updated, ticketId=${ticketId}:status:${updatedTicket.status}`,
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Failed to update ticket cache, ticketId=${ticketId}: ${err}`,
+      );
+    }
+
+    return updatedTicket;
+  }
+
   private assertCanBeAssignedToTicket(
     userRole: UserRole,
     ticketReviewerId: string | null,
@@ -526,6 +597,25 @@ export class ReportService {
       throw new RpcException({
         code: 3, // gRPC INVALID_ARGUMENT
         message: 'User has been already assigned to ticket',
+      });
+    }
+  }
+
+  private assertCanCloseTicket(
+    userId: string,
+    userRole: UserRole,
+    reviewerId: string | null,
+  ) {
+    const canClose =
+      reviewerId === userId ||
+      userRole === UserRole.Owner ||
+      userRole === UserRole.Support;
+
+    if (!canClose) {
+      this.logger.error('Insufficient permission to manage ticket');
+      throw new RpcException({
+        code: 7, // gRPC PERMISSION_DENIED
+        message: 'Insufficient permission to manage ticket',
       });
     }
   }
