@@ -29,6 +29,7 @@ export class SupportUtils {
     return {
       id: ticket.id,
       userId: ticket.userId,
+      reviewerId: ticket.reviewerId ?? undefined,
       reportType: mapDbReportType(ticket.reportType),
       status: mapDbReportStatus(ticket.status),
       createdAt: dateToTimestamp(ticket.createdAt),

@@ -8,6 +8,8 @@ import {
   OrderDirection as GrpcOrderDirection,
   SendMessageRequest,
   TicketModel,
+  AssignTicketReviewerRequest,
+  AssignTicketReviewerResponse,
 } from '../../../proto/src/grpc/protobufs/support';
 import {
   GetUserRoleRequest,
@@ -165,11 +167,38 @@ export class ReportService {
     return { tickets };
   }
 
+  public async assignTicketReviewer(
+    request: AssignTicketReviewerRequest,
+    userId: string,
+  ): Promise<AssignTicketReviewerResponse> {
+    const user = await this.getUserRole(userId);
+
+    if (!user) {
+      this.logger.error(`User with id=${userId} not found`);
+      throw new RpcException({
+        code: 5, // gRPC NOT_FOUND
+        message: 'User not found',
+      });
+    }
+
+    const ticket = await this.fetchTicketById(request.ticketId);
+
+    this.assertCanBeAssignedToTicket(
+      mapUserRole(user.role),
+      ticket.reviewerId,
+      userId,
+    );
+
+    const updatedTicket = await this.updateTicketReviewer(ticket.id, userId);
+
+    return { ticket: this.supportUtils.mapTicketToTicketModel(updatedTicket) };
+  }
+
   private async createReportTicket(
     reportType: TicketReportType,
     userId: string,
   ) {
-    const ticket = await this.prisma.ticket.create({
+    const ticket: Ticket = await this.prisma.ticket.create({
       data: {
         userId,
         reportType,
@@ -386,6 +415,121 @@ export class ReportService {
     this.hasAccessToTicket(ticket.id, ticket.userId, userId, userRole);
   }
 
+  private async fetchTicketById(ticketId: string): Promise<Ticket> {
+    this.logger.log(`Searching for ticket in cache, ticketId=${ticketId}`);
+    const ticketCacheKey = `pulse:support:ticket:${ticketId}`;
+    try {
+      const cachedTicket = await this.redis.get(ticketCacheKey);
+
+      this.logger.log(
+        `Successfully fetched ticket from cache, ticketId=${ticketId}`,
+      );
+
+      if (cachedTicket) {
+        return JSON.parse(cachedTicket);
+      }
+    } catch (err) {
+      this.logger.warn(
+        `Failed to fetch cached ticket, ticketId=${ticketId}: ${err}`,
+      );
+    }
+
+    const ticket = await this.prisma.ticket.findUnique({
+      where: {
+        id: ticketId,
+      },
+    });
+
+    if (!ticket) {
+      this.logger.error(`Ticket with id=${ticketId} not found`);
+      throw new RpcException({
+        code: 5, // gRPC NOT_FOUND
+        message: 'Ticket not found',
+      });
+    }
+
+    try {
+      await this.redis.set(ticketCacheKey, JSON.stringify(ticket), 'EX', 300);
+
+      this.logger.log(`Successfully cached ticket, ticketId=${ticket.id}`);
+    } catch (err) {
+      this.logger.warn(`Failed to cache ticket, ticketId=${ticket.id}: ${err}`);
+    }
+
+    return ticket;
+  }
+
+  private async updateTicketReviewer(
+    ticketId: string,
+    userId: string,
+  ): Promise<TicketWithRestaurantRequest> {
+    const ticketCacheKey = `pulse:support:ticket:${ticketId}`;
+
+    const updatedTicket = await this.prisma.ticket.update({
+      where: {
+        id: ticketId,
+      },
+      data: {
+        reviewerId: userId,
+      },
+      include: {
+        restaurantRequest: true,
+      },
+    });
+
+    try {
+      await this.redis.set(
+        ticketCacheKey,
+        JSON.stringify(updatedTicket),
+        'EX',
+        300,
+      );
+
+      this.logger.log(
+        `Successfully updated reviewer of the ticket ticketId=${ticketId}`,
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Failed to update reviewerId of the ticket, ticketId=${ticketId}: ${err}`,
+      );
+    }
+
+    return updatedTicket;
+  }
+
+  private assertCanBeAssignedToTicket(
+    userRole: UserRole,
+    ticketReviewerId: string | null,
+    userId: string,
+  ) {
+    const isSupport = userRole === UserRole.Support;
+    const isOwner = userRole === UserRole.Owner;
+
+    if (!isSupport && !isOwner) {
+      this.logger.error(`Insufficient permissions to manage tickets`);
+      throw new RpcException({
+        code: 7, // PERMISSION_DENIED
+        message: 'Insufficient permissions to manage tickets',
+      });
+    }
+
+    if (ticketReviewerId) {
+      this.logger.error('Ticket has already been assigned to other user');
+      throw new RpcException({
+        code: 3, // INVALID_ARGUMENT
+        message: 'Ticket has already been assigned to other user',
+      });
+    }
+
+    if (ticketReviewerId === userId) {
+      this.logger.error(`User has been already assigned to ticket`);
+      throw new RpcException({
+        code: 3, // gRPC INVALID_ARGUMENT
+        message: 'User has been already assigned to ticket',
+      });
+    }
+  }
+
   private hasAccessToTicket(
     ticketId: string,
     ticketReporterId: string,
@@ -408,7 +552,7 @@ export class ReportService {
     }
   }
 
-  private hasAccessToTicketsList(userId: string, userRole): void {
+  private hasAccessToTicketsList(userId: string, userRole: UserRole): void {
     const isSupport = userRole === UserRole.Support;
     const isOwnerRole = userRole === UserRole.Owner;
 

@@ -30,10 +30,13 @@ async function bootstrap() {
     },
   });
 
+  const rmqUrl = config.getOrThrow<string>('RMQ_CONNECT_URL');
+  console.log('MAIN.TS RMQ URL >>>', rmqUrl);
+
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.RMQ,
     options: {
-      url: [config.get<string>('RMQ_CONNECT_URL')],
+      urls: [rmqUrl],
       queue: 'restaurant.requests.queue',
       queueOptions: {
         durable: false,

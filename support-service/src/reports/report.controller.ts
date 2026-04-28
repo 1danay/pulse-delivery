@@ -2,6 +2,7 @@ import { Controller, UseGuards } from '@nestjs/common';
 import { ReportService } from './report.service';
 import { GrpcMethod } from '@nestjs/microservices';
 import {
+  AssignTicketReviewerRequest,
   GetMessagesRequest,
   GetTicketsRequest,
   SendMessageRequest,
@@ -37,5 +38,14 @@ export class ReportController {
     request: GetTicketsRequest,
   ) {
     return await this.reportService.getTickets(request, userId);
+  }
+
+  @UseGuards(GrpcAuthGuard)
+  @GrpcMethod('SupportProtoService', 'AssignTicketReviewer')
+  public async assignTicketReviewer(
+    @CurrentUser('id') userId: string,
+    request: AssignTicketReviewerRequest,
+  ) {
+    return await this.reportService.assignTicketReviewer(request, userId);
   }
 }
