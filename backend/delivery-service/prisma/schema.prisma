@@ -1,0 +1,40 @@
+generator client {
+  provider     = "prisma-client-js"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum DeliveryStatus {
+  SEARCHING
+  COURIER_ASSIGNED
+  ARRIVED_AT_RESTAURANT
+  PICKED_UP
+  DELIVERED
+  CANCELLED
+}
+
+model Delivery {
+  id String @id @default(ulid())
+
+  orderId      String  @unique @map("order_id")
+  courierId    String? @map("courier_id")
+  restaurantId String  @map("restaurant_id")
+
+  status DeliveryStatus @default(SEARCHING)
+  price  Decimal        @db.Decimal(10, 2)
+
+  startLatitude  Float? @map("start_latitude")
+  startLongitude Float? @map("start_longtitude")
+  endLatitude    Float? @map("end_latitude")
+  endLongitude   Float? @map("end_longitude")
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  pickedUpAt  DateTime? @map("picked_up_at")
+  deliveredAt DateTime? @map("delivered_at")
+
+  @@map("deliveries")
+}
